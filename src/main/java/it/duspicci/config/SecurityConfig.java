@@ -93,7 +93,8 @@ public class SecurityConfig {
                         c ->
                                 c.dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
-                                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf")
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/auth/csrf", "/api/health")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.POST,

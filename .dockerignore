@@ -1,0 +1,11 @@
+.git
+.idea
+.m2
+.tools
+.env
+.env.*
+target
+data
+*.log
+*.sql
+!src/**

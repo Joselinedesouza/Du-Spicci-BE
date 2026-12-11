@@ -17,23 +17,33 @@ public class PasswordResetMailService {
     private final String delivery;
     private final String from;
     private final Path previewDirectory;
+    private final MailjetEmailSender mailjet;
 
     public PasswordResetMailService(
             ObjectProvider<JavaMailSender> sender,
             @Value("${app.password-reset.delivery:preview}") String delivery,
             @Value("${app.password-reset.from:noreply@duspicci.local}") String from,
             @Value("${app.password-reset.preview-directory:.tools/mail-preview}")
-                    String previewDirectory) {
+                    String previewDirectory,
+            MailjetEmailSender mailjet) {
         this.sender = sender.getIfAvailable();
         this.delivery = delivery;
         this.from = from;
         this.previewDirectory = Path.of(previewDirectory);
-        if (!delivery.equals("preview") && !delivery.equals("smtp")) {
-            throw new IllegalArgumentException("RESET_DELIVERY deve essere preview oppure smtp.");
+        this.mailjet = mailjet;
+        if (!delivery.equals("preview")
+                && !delivery.equals("smtp")
+                && !delivery.equals("mailjet")) {
+            throw new IllegalArgumentException(
+                    "RESET_DELIVERY deve essere preview, smtp oppure mailjet.");
         }
         if (delivery.equals("smtp") && this.sender == null) {
             throw new IllegalStateException(
                     "Configura MAIL_HOST per inviare le email di recupero.");
+        }
+        if (delivery.equals("mailjet") && !mailjet.configured()) {
+            throw new IllegalStateException(
+                    "Configura MAILJET_API_KEY e MAILJET_SECRET_KEY nel servizio online.");
         }
     }
 
@@ -49,6 +59,10 @@ public class PasswordResetMailService {
 
         if (delivery.equals("preview")) {
             savePreview(recipient, text);
+            return;
+        }
+        if (delivery.equals("mailjet")) {
+            mailjet.send(from, recipient, "DU' SPICCI - Recupera la password", text);
             return;
         }
         var message = new SimpleMailMessage();
