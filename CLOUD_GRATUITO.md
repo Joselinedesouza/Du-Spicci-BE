@@ -1,6 +1,14 @@
 # Backend online senza il PC acceso
 
-Configurazione preparata per Render Free (Java), Neon Free (PostgreSQL) e Mailjet Free (email di recupero). Il backend resta Spring Boot; il frontend web e la futura app React Native usano le sue API HTTPS.
+Configurazione preparata per Render Free (Java e interfaccia React), Neon Free (PostgreSQL) e Mailjet Free (email di recupero). Il backend resta Spring Boot; la futura app React Native userà le sue API HTTPS.
+
+## Interfaccia web nello stesso servizio
+
+Apri https://duspicci-api.onrender.com per usare l'interfaccia. Il Dockerfile compila React dal repository pubblico `Joselinedesouza/Du-Spicci-FE`, al commit indicato da `FRONTEND_REF`, e inserisce il risultato nell'applicazione Spring Boot. A runtime non serve Node e non viene creato un secondo servizio Render.
+
+Frontend e API hanno lo stesso indirizzo: i cookie di sessione e il token CSRF continuano a funzionare senza cookie di terze parti. Sono pubblici soltanto la pagina iniziale, i file dell'interfaccia e gli endpoint pubblici di autenticazione; le API dei dati richiedono l'accesso.
+
+Per aggiornare l'interfaccia: pubblica le modifiche nel repository frontend, aggiorna `FRONTEND_REF` nel Dockerfile del backend al nuovo commit e pubblica il backend. Questo avvia il deploy automatico con la versione scelta. Un commit solo nel frontend non modifica la versione online finché non viene aggiornato questo riferimento.
 
 I file sono pronti, ma non creano account e non pubblicano il servizio da soli. La pubblicazione richiede che questi file siano presenti nel repository GitHub del backend.
 
@@ -39,9 +47,8 @@ Inserisci le variabili richieste:
 | `MAIL_FROM` | Indirizzo verificato su Mailjet |
 | `MAILJET_API_KEY` | API key Mailjet |
 | `MAILJET_SECRET_KEY` | Secret key Mailjet |
-| `FRONTEND_URL` | URL HTTPS del frontend web pubblicato, senza slash finale |
 
-`FRONTEND_URL` è necessario per i link di recupero password. Il frontend web deve ancora essere pubblicato e collegato alle API online: non usare localhost per gli utenti esterni. Per la futura app servirà anche verificare il flusso di apertura dei link e delle sessioni sul telefono.
+Per i link di recupero password il profilo cloud usa automaticamente `RENDER_EXTERNAL_URL`, fornito da Render. Un vecchio `FRONTEND_URL` impostato a localhost non viene usato quando è presente l'indirizzo Render. Fuori da Render, imposta `FRONTEND_URL` all'indirizzo HTTPS dell'applicazione. Per la futura app servirà anche verificare il flusso di apertura dei link e delle sessioni sul telefono.
 
 Al termine Render fornisce un indirizzo simile a `https://duspicci-api-....onrender.com`. Usa quello realmente assegnato, non questo esempio. Aprendo `/api/health` deve comparire `{"status":"UP"}`. Il controllo interroga anche PostgreSQL.
 

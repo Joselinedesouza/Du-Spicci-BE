@@ -93,6 +93,17 @@ public class SecurityConfig {
                         c ->
                                 c.dispatcherTypeMatchers(DispatcherType.ERROR)
                                         .permitAll()
+                                        // La pagina di accesso e i file React sono pubblici.
+                                        // Le API dei dati continuano a richiedere la sessione.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/",
+                                                "/index.html",
+                                                "/assets/**",
+                                                "/brand-pig.svg",
+                                                "/favicon.svg",
+                                                "/icons.svg")
+                                        .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.GET, "/api/auth/csrf", "/api/health")
                                         .permitAll()
