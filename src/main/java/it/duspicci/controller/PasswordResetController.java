@@ -2,6 +2,7 @@ package it.duspicci.controller;
 
 import it.duspicci.dto.PasswordResetDtos.*;
 import it.duspicci.exception.ApiException;
+import it.duspicci.exception.EmailDeliveryException;
 import it.duspicci.service.PasswordResetService;
 
 import jakarta.validation.Valid;
@@ -36,11 +37,15 @@ public class PasswordResetController {
                     () -> {
                         try {
                             service.requestReset(body.email());
+                        } catch (EmailDeliveryException exception) {
+                            // Questa eccezione contiene solo codici sicuri, mai chiavi o indirizzi.
+                            log.error("Recupero password: {}", exception.getMessage());
                         } catch (Exception exception) {
                             // Le eccezioni SMTP possono contenere dati sensibili: non le stampiamo.
                             log.error(
-                                    "Invio recupero password non riuscito. Controlla la"
-                                        + " configurazione email.");
+                                    "Recupero password: errore interno di tipo {}. Nessun dettaglio"
+                                        + " privato registrato.",
+                                    exception.getClass().getSimpleName());
                         }
                     });
         } catch (RejectedExecutionException exception) {

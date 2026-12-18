@@ -5,6 +5,8 @@ import it.duspicci.exception.ApiException;
 import it.duspicci.repository.PasswordResetRepository;
 import it.duspicci.repository.UserRepository;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,6 +21,7 @@ import java.util.*;
 
 @Service
 public class PasswordResetService {
+    private static final Logger log = LoggerFactory.getLogger(PasswordResetService.class);
     private final UserRepository users;
     private final PasswordResetRepository tokens;
     private final PasswordEncoder encoder;
@@ -42,13 +45,23 @@ public class PasswordResetService {
     @Transactional
     public void requestReset(String email) {
         var account = users.findByEmail(email.trim().toLowerCase(Locale.ROOT));
-        if (account.isEmpty()) return;
+        if (account.isEmpty()) {
+            log.info(
+                    "Recupero password: account non presente nel database corrente; nessuna email"
+                        + " inviata.");
+            return;
+        }
 
         var user = users.findForUpdate(account.get().getId()).orElseThrow();
         var saved = tokens.findById(user.getId());
         var now = Instant.now();
         // Al massimo una nuova email al minuto per account.
-        if (saved.isPresent() && saved.get().getRequestedAt().plusSeconds(60).isAfter(now)) return;
+        if (saved.isPresent() && saved.get().getRequestedAt().plusSeconds(60).isAfter(now)) {
+            log.info(
+                    "Recupero password: richiesta ravvicinata; attendere 60 secondi tra gli"
+                        + " invii.");
+            return;
+        }
 
         var bytes = new byte[32];
         random.nextBytes(bytes);
@@ -62,6 +75,9 @@ public class PasswordResetService {
 
         // Il frammento # non viene inviato al server né scritto negli access log.
         mail.send(user.getEmail(), frontendUrl + "/#reset-password=" + token);
+        log.info(
+                "Recupero password: invio completato dal servizio email; la consegna va verificata"
+                    + " sul provider.");
     }
 
     @Transactional

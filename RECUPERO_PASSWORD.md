@@ -25,7 +25,28 @@ FRONTEND_URL=http://localhost:5173
 
 3. Sostituisci il segnaposto con la password per le app e riavvia il backend. Non usare la password normale di Gmail e non incollare quella per le app in chat.
 
-Il profilo `mail` usa `smtp.gmail.com:587`, autenticazione e STARTTLS obbligatorio, con timeout di 5 secondi. Puoi cambiare host e porta tramite `MAIL_HOST` e `MAIL_PORT`. Se usi altri profili, aggiungi `mail` all'elenco invece di sostituirli. Per un ambiente pubblicato configura `FRONTEND_URL` con l'indirizzo HTTPS corretto del frontend e attiva sempre il profilo `mail`.
+Il profilo `mail` usa `smtp.gmail.com:587`, autenticazione e STARTTLS obbligatorio, con timeout di 5 secondi. Puoi cambiare host e porta tramite `MAIL_HOST` e `MAIL_PORT`. Queste impostazioni sono per lo sviluppo locale: su Render Free usa il profilo `cloud` con Mailjet HTTPS, come descritto sotto.
+
+### Invio online su Render
+
+Il profilo `cloud` usa `MAILJET_API_KEY`, `MAILJET_SECRET_KEY` e `MAIL_FROM`. Quest'ultimo deve corrispondere a un mittente verificato nell'account Mailjet associato alle chiavi. Le credenziali appartengono alla stessa riga Primary in Mailjet; non sono password di Gmail.
+
+Su Render l'indirizzo dei link viene preso automaticamente da `RENDER_EXTERNAL_URL`. La risposta pubblica al recupero resta generica per non rivelare se un indirizzo è registrato. Solo gli account presenti nel database online possono ricevere il recupero; quelli locali non sono trasferiti automaticamente.
+
+Per la diagnosi: richiedi il recupero, apri Render > duspicci-api > Logs e cerca `Recupero password`. I messaggi non contengono email, chiavi o token:
+
+| Indicazione | Controllo da fare |
+| --- | --- |
+| Account non presente nel database corrente | Usare l'email dell'account creato sul sito online |
+| Richiesta ravvicinata | Attendere 60 secondi prima di richiedere un altro invio |
+| `MAILJET_CHIAVI_RIFIUTATE HTTP=401` | Ricopiare API Key e Secret Key della stessa riga Primary su Render |
+| `MAILJET_ACCESSO_MAILJET_NEGATO HTTP=403` | Controllare attivazione, sospensioni e permessi dell'account Mailjet |
+| `MAILJET_LIMITE_MAILJET_RAGGIUNTO HTTP=429` | Controllare i limiti di invio e riprovare successivamente |
+| `MAILJET_RICHIESTA_RIFIUTATA` | Controllare il codice del provider, il mittente verificato e le restrizioni di invio |
+| `MAILJET_TIMEOUT` o `MAILJET_ERRORE_DI_RETE` | Controllare la raggiungibilità del servizio e riprovare |
+| Invio completato dal servizio email | Controllare gli eventi Mailjet: accettazione non significa consegna in casella; verificare anche spam e rifiuti |
+
+Non rigenerare chiavi prima di verificare il codice: potrebbe non essere un problema di credenziali. Il backend ignora gli spazi accidentali all'inizio e alla fine delle chiavi copiate. Non registra mai i messaggi completi di errore del provider, che potrebbero contenere dati privati.
 
 ### API
 

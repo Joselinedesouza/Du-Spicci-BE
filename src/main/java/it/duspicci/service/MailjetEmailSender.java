@@ -1,5 +1,9 @@
 package it.duspicci.service;
 
+import static it.duspicci.exception.EmailDeliveryException.Reason.*;
+
+import it.duspicci.exception.EmailDeliveryException;
+
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.stereotype.Service;
 
@@ -35,8 +39,8 @@ public class MailjetEmailSender {
             HttpClient client, ObjectMapper json, String apiKey, String secretKey) {
         this.client = client;
         this.json = json;
-        this.apiKey = apiKey;
-        this.secretKey = secretKey;
+        this.apiKey = apiKey.strip();
+        this.secretKey = secretKey.strip();
     }
 
     public boolean configured() {
@@ -44,13 +48,11 @@ public class MailjetEmailSender {
     }
 
     public void send(String from, String recipient, String subject, String text) {
-        if (!configured())
-            throw new IllegalStateException(
-                    "Configura le chiavi Mailjet per il recupero password online.");
+        if (!configured()) throw new EmailDeliveryException(CONFIGURAZIONE_MANCANTE);
         var message =
                 Map.of(
                         "From",
-                        Map.of("Email", from, "Name", "DU' SPICCI"),
+                        Map.of("Email", from.strip(), "Name", "DU' SPICCI"),
                         "To",
                         List.of(Map.of("Email", recipient)),
                         "Subject",
@@ -73,19 +75,35 @@ public class MailjetEmailSender {
                         .build();
         try {
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200)
-                throw new IllegalStateException("Invio email non riuscito.");
+            int status = response.statusCode();
+            if (status != 200) {
+                var reason =
+                        switch (status) {
+                            case 401 -> CHIAVI_RIFIUTATE;
+                            case 403 -> ACCESSO_MAILJET_NEGATO;
+                            case 429 -> LIMITE_MAILJET_RAGGIUNTO;
+                            default -> RICHIESTA_RIFIUTATA;
+                        };
+                throw new EmailDeliveryException(reason, status, "");
+            }
             var messages = json.readTree(response.body()).path("Messages");
             if (!messages.isArray()
                     || messages.size() != 1
                     || !"success".equals(messages.get(0).path("Status").asText())) {
-                throw new IllegalStateException("Il servizio email non ha accettato il messaggio.");
+                // Mailjet può rispondere HTTP 200 ma rifiutare il singolo messaggio.
+                // Non leggiamo ErrorMessage: può contenere indirizzi o altri dati privati.
+                String code = messages.path(0).path("Errors").path(0).path("ErrorCode").asText("");
+                throw new EmailDeliveryException(RICHIESTA_RIFIUTATA, status, code);
             }
+        } catch (tools.jackson.core.JacksonException exception) {
+            throw new EmailDeliveryException(RISPOSTA_NON_VALIDA);
+        } catch (HttpTimeoutException exception) {
+            throw new EmailDeliveryException(TIMEOUT);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Invio email interrotto.");
+            throw new EmailDeliveryException(INVIO_INTERROTTO);
         } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Servizio email non raggiungibile.");
+            throw new EmailDeliveryException(ERRORE_DI_RETE);
         }
     }
 }
