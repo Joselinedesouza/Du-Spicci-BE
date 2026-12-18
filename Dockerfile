@@ -1,6 +1,6 @@
 # Il frontend resta nel suo repository. Il commit fisso rende ripetibile la build.
 FROM node:24-alpine AS frontend
-ARG FRONTEND_REF=f1f05c30664d87ed17cd2a1159b52bde857fc710
+ARG FRONTEND_REF=4feb7cef384bf939bbc583181ee9cad57bf46864
 WORKDIR /frontend
 ADD https://codeload.github.com/Joselinedesouza/Du-Spicci-FE/tar.gz/${FRONTEND_REF} /tmp/frontend.tar.gz
 RUN tar -xzf /tmp/frontend.tar.gz --strip-components=1 -C /frontend \
